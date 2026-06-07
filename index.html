@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CERATOX SOLVER</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f0e;
+    --surface: #151816;
+    --surface2: #1c1f1d;
+    --border: #2a2e2b;
+    --red: #e05a3a;
+    --red-dim: #5a2010;
+    --red-glow: rgba(224,90,58,0.15);
+    --blue: #3a9ee0;
+    --blue-dim: #102040;
+    --blue-glow: rgba(58,158,224,0.15);
+    --green: #4ec94e;
+    --green-dim: #0f2a0f;
+    --text: #c8d0c4;
+    --text-dim: #5a6357;
+    --mono: 'Share Tech Mono', monospace;
+    --head: 'Rajdhani', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .scanlines {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    z-index: 999;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-family: var(--head);
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--green);
+    text-shadow: 0 0 24px rgba(78,201,78,0.4);
+  }
+
+  header p {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 0.08em;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-family: var(--head);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+  }
+
+  .row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+  }
+
+  .field label.red { color: var(--red); }
+  .field label.blue { color: var(--blue); }
+
+  input[type=number] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 1rem;
+    padding: 6px 10px;
+    width: 100px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input[type=number]:focus { border-color: var(--green); }
+
+  .ops-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+  }
+
+  .switch-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .switch-col .lbl {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+
+  .op-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    padding: 5px 2px;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .op-input:focus { border-color: var(--green); }
+  .op-input.red { border-color: var(--red-dim); }
+  .op-input.red:focus { border-color: var(--red); }
+  .op-input.blue { border-color: var(--blue-dim); }
+  .op-input.blue:focus { border-color: var(--blue); }
+
+  .btn {
+    background: var(--green-dim);
+    border: 1px solid var(--green);
+    border-radius: 3px;
+    color: var(--green);
+    font-family: var(--head);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    padding: 10px 28px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover {
+    background: rgba(78,201,78,0.2);
+    box-shadow: 0 0 16px rgba(78,201,78,0.3);
+  }
+  .btn:active { transform: scale(0.97); }
+
+  .result { margin-top: 1rem; }
+
+  .switches-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--head);
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    border: 1px solid;
+    transition: all 0.2s;
+  }
+  .badge.on {
+    background: var(--green-dim);
+    border-color: var(--green);
+    color: var(--green);
+    box-shadow: 0 0 10px rgba(78,201,78,0.25);
+  }
+  .badge.off {
+    background: var(--surface2);
+    border-color: var(--border);
+    color: var(--text-dim);
+  }
+
+  .trace-line {
+    font-size: 0.78rem;
+    margin-top: 6px;
+    line-height: 1.6;
+  }
+  .trace-line .ch-red { color: var(--red); }
+  .trace-line .ch-blue { color: var(--blue); }
+  .trace-line .val { color: var(--text-dim); }
+
+  .no-sol {
+    color: var(--red);
+    font-size: 0.85rem;
+    padding: 6px 0;
+  }
+
+  .divider {
+    width: 1px;
+    height: 40px;
+    background: var(--border);
+    align-self: center;
+  }
+
+  @media (max-width: 600px) {
+    .ops-grid { grid-template-columns: repeat(4, 1fr); }
+    header h1 { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="container">
+
+  <header>
+    <h1>⚡ CERATOX SOLVER</h1>
+    <p>// ELECTRICAL PANEL — SWITCH CALCULATOR //</p>
+  </header>
+
+  <div class="card">
+    <div class="card-title">// 01 — Valeurs d'entrée (carré 2)</div>
+    <div class="row">
+      <div class="field">
+        <label class="red">Input Rouge</label>
+        <input type="number" id="inputA" value="160" />
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <label class="blue">Input Bleu</label>
+        <input type="number" id="inputB" value="160" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">// 02 — Cibles à atteindre (carré 3)</div>
+    <div class="row">
+      <div class="field">
+        <label class="red">Output A (rouge)</label>
+        <input type="number" id="targetA" value="2200" />
+      </div>
+      <div class="field">
+        <label class="blue">Output B (bleu)</label>
+        <input type="number" id="targetB" value="80" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">// 03 — Opérations des switches &nbsp;<span style="color:var(--red)">● rouge</span> &nbsp;<span style="color:var(--blue)">● bleu</span></div>
+    <div class="ops-grid" id="opsGrid"></div>
+  </div>
+
+  <div style="text-align:center; margin: 1.2rem 0;">
+    <button class="btn" onclick="solve()">▶ Résoudre</button>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none;">
+    <div class="card-title">// 04 — Résultat</div>
+    <div class="result" id="resultArea"></div>
+  </div>
+
+</div>
+
+<script>
+const defaultOps = [
+  ['0','60'],['0','0'],['+60','/2'],['*2','-40'],
+  ['+80','+100'],['*2','/2'],['+60','*2'],['*2','-60']
+];
+
+function buildGrid() {
+  const grid = document.getElementById('opsGrid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const col = document.createElement('div');
+    col.className = 'switch-col';
+    col.innerHTML = `<span class="lbl">S${i+1}</span>
+      <input class="op-input red" id="op${i}r" value="${defaultOps[i][0]}" />
+      <input class="op-input blue" id="op${i}b" value="${defaultOps[i][1]}" />`;
+    grid.appendChild(col);
+  }
+}
+
+function parseOp(op, val) {
+  op = op.trim();
+  if (!op || op === '0') return val;
+  if (op.startsWith('+')) return val + parseFloat(op.slice(1));
+  if (op.startsWith('-')) return val - parseFloat(op.slice(1));
+  if (op.startsWith('*')) return val * parseFloat(op.slice(1));
+  if (op.startsWith('/')) return val / parseFloat(op.slice(1));
+  return val;
+}
+
+function calcOutputs(mask, iA, iB, ops) {
+  let a = iA, b = iB;
+  for (let i = 0; i < 8; i++) {
+    if (mask & (1 << i)) {
+      a = parseOp(ops[i][0], a);
+      b = parseOp(ops[i][1], b);
+    }
+  }
+  return [a, b];
+}
+
+function traceOutputs(mask, iA, iB, ops) {
+  let a = iA, b = iB;
+  let trA = `${iA}`, trB = `${iB}`;
+  for (let i = 0; i < 8; i++) {
+    if (mask & (1 << i)) {
+      const na = parseOp(ops[i][0], a);
+      const nb = parseOp(ops[i][1], b);
+      const opR = ops[i][0], opBl = ops[i][1];
+      if (opR && opR !== '0') trA += ` <span class="val">${opR}</span> = ${Math.round(na)}`;
+      if (opBl && opBl !== '0') trB += ` <span class="val">${opBl}</span> = ${Math.round(nb)}`;
+      a = na; b = nb;
+    }
+  }
+  return [trA, trB];
+}
+
+function getOps() {
+  return Array.from({length:8}, (_,i) => [
+    document.getElementById(`op${i}r`).value,
+    document.getElementById(`op${i}b`).value
+  ]);
+}
+
+function solve() {
+  const iA = parseFloat(document.getElementById('inputA').value);
+  const iB = parseFloat(document.getElementById('inputB').value);
+  const tA = parseFloat(document.getElementById('targetA').value);
+  const tB = parseFloat(document.getElementById('targetB').value);
+  const ops = getOps();
+  const card = document.getElementById('resultCard');
+  const area = document.getElementById('resultArea');
+
+  let found = null;
+  for (let mask = 0; mask < 256; mask++) {
+    const [a, b] = calcOutputs(mask, iA, iB, ops);
+    if (Math.round(a) === tA && Math.round(b) === tB) { found = mask; break; }
+  }
+
+  card.style.display = 'block';
+
+  if (found === null) {
+    area.innerHTML = `<p class="no-sol">✗ Aucune combinaison trouvée. Vérifie les opérations ou les valeurs.</p>`;
+    return;
+  }
+
+  const [trA, trB] = traceOutputs(found, iA, iB, ops);
+  const badges = Array.from({length:8}, (_,i) => {
+    const on = (found >> i) & 1;
+    return `<div class="badge ${on?'on':'off'}">S${i+1}</div>`;
+  }).join('');
+
+  area.innerHTML = `
+    <div class="switches-row">${badges}</div>
+    <div class="trace-line"><span class="ch-red">Rouge :</span> ${trA}</div>
+    <div class="trace-line"><span class="ch-blue">Bleu &nbsp;:</span> ${trB}</div>`;
+}
+
+buildGrid();
+</script>
+</body>
+</html>
